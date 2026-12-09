@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trainingsplan</title><meta name="theme-color" content="#0b0b0c"><link rel="manifest" href="manifest.json"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><style id="css">
+/* VOICE: kurz, klar, wie ein Trainingszettel – nichts drumherum
+   IDEA: die Notizen-App-Liste, nur als festes Gym-Logbuch
+   PICTURE: die Liste selbst – Tag für Tag, Übung für Übung
+   COLOUR and TYPE: Schwarz/Weiß, Rot = lange Pause, Blau = kurze Pause; Barlow Condensed + Inter
+   LAYOUT: eine Spalte, Wochen-Tabs oben, Tageskarten untereinander */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#0b0b0c);--card:light-dark(#ffffff,#161618);--ink:light-dark(#121214,#f2f2f0);--mute:light-dark(#6b6b70,#9a9aa0);--line:light-dark(#e3e3e0,#2a2a2e);--red:light-dark(#d7263d,#ff5a5f);--blue:light-dark(#1f6feb,#5aa9ff);--grey:light-dark(#8a8a90,#8a8a92);--field:light-dark(#f1f1ee,#0f0f11)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;padding:clamp(20px,4vw,40px) 16px 60px}
+h1{font:800 clamp(36px,8vw,48px)/1.02 "Barlow Condensed",sans-serif;margin:0 0 6px;letter-spacing:.2px}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 18px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tabs,.mode{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
+.tabs button,.mode button{font:600 15px Inter,sans-serif;color:var(--mute);background:none;border:0;border-radius:9px;padding:0 14px;min-height:40px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-pressed=true],.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mode{margin-left:auto}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.day{margin:26px 0 0}
+.day h2{font:800 34px/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px}
+ol{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ex{flex:1;font-weight:600;font-size:18px;line-height:1.25}
+.r3 .ex{color:var(--red)}.r2 .ex{color:var(--blue)}.r0 .ex{color:var(--grey)}
+li input{width:64px;font:600 18px Inter,sans-serif;color:var(--ink);background:none;border:0;border-bottom:1px solid transparent;padding:8px 0;min-height:44px;text-align:right}
+li input:focus{outline:none;border-bottom-color:var(--ink)}
+.u{font-size:15px;color:var(--mute);width:20px}
+@media(max-width:420px){.ex{font-size:17px}}
+</style></head><body><div id="app"></div><script type="application/json" id="state">{"t":0,"w":{}}</script><script id="appjs">
+{
+const EX={
+ rot:{n:"Cable External Rotation",r:0,d:"Rotatoren-Aufwärmen"},
+ fp:{n:"Face Pull",r:0,d:"Rotatoren-Aufwärmen"},
+ cp:{n:"Machine Chest Press",r:3,w:"40"},
+ pd:{n:"Lat Pulldown",r:3,w:"69"},
+ row:{n:"Chest-Supported Row",r:3,w:"55"},
+ fly:{n:"Pec Deck Fly",r:2,w:"45",d:"Weiteste Einstellung, voller Stretch"},
+ lat:{n:"Machine Lateral Raise",r:2,w:"30",d:"Nur bis Schulterhöhe"},
+ leg:{n:"Leg Press",r:2,d:"Beinübung der Woche"},
+ bext:{n:"Back Extension",r:2,w:"15"},
+ cr:{n:"Machine Crunch",r:2,w:"30"},
+ sp:{n:"Machine Shoulder Press",r:3,w:"25",d:"Nur wenn schmerzfrei – sonst weglassen"},
+ rf:{n:"Reverse Pec Deck",r:2,w:"45"},
+ pc:{n:"Machine Preacher Curl",r:2,w:"55"},
+ tp:{n:"Triceps Pushdown (V-Bar)",r:2,w:"60"},
+ hc:{n:"Cable Rope Hammer Curl",r:2,w:"50"},
+ oe:{n:"Overhead Cable Triceps Extension",r:2,d:"Zwickt die Schulter: Single-Arm Cable Extension"},
+ nf:{n:"Plate Neck Flexion",r:2,w:"20"},
+ nl:{n:"Plate Lateral Neck Flexion",r:2,w:"10",d:"Je Seite"},
+ ne:{n:"Plate Neck Extension",r:2,d:"Bauchlage, Platte am Hinterkopf"},
+ rc:{n:"Reverse Crunch",r:2,d:"Becken zur Brust einrollen"}
+};
+// [id, Sätze lang, in Kurzversion?, Sätze kurz]
+const A=(leg)=>[["rot","2 × 15–20",1,"1 × 15–20"],["fp","1 × 15–20"],["cp","1 Aufwärmsatz + 3 × 6–10",1,"1 Aufwärmsatz + 3 × 6–10"],["pd","1 Aufwärmsatz + 3 × 8–12",1,"3 × 8–12"],["row","3 × 8–12",1,"2 × 8–12"],["fly","2 × 10–15"],["lat","3 × 12–20",1,"3 × 12–20"],...(leg?[["leg","2 × 10–15"]]:[]),["bext","2 × 12–15"],["cr","3 × 10–15",1,"2 × 10–15"]];
+const B=(neck)=>[["rot","2 × 15–20",1,"1 × 15–20"],["lat","4 × 12–20",1,"4 × 12–20"],["sp","1 Aufwärmsatz + 3 × 8–12"],["rf","3 × 12–15",1,"2 × 12–15"],["pc","1 Aufwärmsatz + 3 × 8–12",1,"3 × 8–12"],["tp","3 × 8–12",1,"3 × 8–12"],["hc","2 × 10–15"],["oe","2 × 10–15"],...(neck?[["nf","2 × 15–20"],["nl","1 × 15–20"],["ne","1–2 × 15–20"]]:[]),["rc","3 × max. sauber",1,"2 × max. sauber"]];
+const C=[["rot","2 × 15–20",1,"1 × 15–20"],["cp","1 Aufwärmsatz + 3 × 6–10",1,"3 × 6–10"],["pd","3 × 8–12",1,"3 × 8–12"],["lat","4 × 12–20",1,"3 × 12–20"],["rf","2 × 12–15"],["pc","2 × 8–12",1,"2 × 8–12"],["tp","2 × 8–12",1,"2 × 8–12"],["cr","3 × 10–15"]];
+const WEEKS=[
+ {id:"woche-1",tab:"Woche 1",days:[
+  {t:"Tag 1",s:"Brust · Rücken · Schulter",slot:"Mo",min:[80,40],x:A(1)},
+  {t:"Tag 2",s:"Schulter · Arme · Nacken",slot:"Mi",min:[85,40],x:B(1)},
+  {t:"Tag 3",s:"Brust · Rücken · Schulter",slot:"Fr",min:[75,40],x:A(0)},
+  {t:"Tag 4",s:"Schulter · Arme",slot:"Sa",min:[75,40],x:B(0)}]},
+ {id:"woche-2",tab:"Woche 2",days:[
+  {t:"Tag 1",s:"Brust · Rücken · Schulter",slot:"Mo",min:[80,40],x:A(1)},
+  {t:"Tag 2",s:"Schulter · Arme · Nacken",slot:"Mi",min:[85,40],x:B(1)},
+  {t:"Tag 3",s:"Kombi: alles Wichtige",slot:"Fr",min:[65,35],x:C}]}
+];
+const RT={3:"3 min Pause",2:"1,5–2 min Pause",0:"kaum Pause"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let st={t:0,w:{}};
+try{st=JSON.parse(document.getElementById("state").textContent)||st}catch(e){}
+try{const l=JSON.parse(localStorage.getItem("tp-hans")||"null");if(l&&l.t>st.t)st=l}catch(e){}
+const wt=id=>(st.w[id]!==undefined?st.w[id]:(EX[id].w||""));
+let week=location.hash==="#woche-2"?1:0,short=false;
+try{short=localStorage.getItem("tp-hans-mode")==="kurz"}catch(e){}
+const app=document.getElementById("app");
+function render(){
+ const W=WEEKS[week];
+ app.innerHTML=`<div class="wrap">
+ <div class="bar"><div class="tabs">${WEEKS.map((w,i)=>`<button data-w="${i}" aria-pressed="${i===week}">${w.tab}</button>`).join("")}</div></div>
+ ${W.days.map(d=>`<section class="day"><h2>${d.t}</h2><ol>${d.x.map(e=>{const x=EX[e[0]];return `<li class="r${x.r}"><span class="ex">${esc(x.n)}</span><input inputmode="decimal" autocomplete="off" placeholder="kg" data-id="${e[0]}" value="${esc(wt(e[0]))}" aria-label="Gewicht ${esc(x.n)}"><span class="u">kg</span></li>`}).join("")}</ol></section>`).join("")}
+ </div>`;
+}
+let timer=null;
+app.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.w!==undefined){week=+b.dataset.w;try{history.replaceState(null,"","#"+WEEKS[week].id)}catch(_){location.hash=WEEKS[week].id}render()}
+ if(b.dataset.m!==undefined){short=b.dataset.m==="1";try{localStorage.setItem("tp-hans-mode",short?"kurz":"lang")}catch(_){}render()}});
+app.addEventListener("input",e=>{const i=e.target.closest("input[data-id]");if(!i)return;
+ st.w[i.dataset.id]=i.value.slice(0,12);st.t=Date.now();
+ for(const o of app.querySelectorAll(`input[data-id="${i.dataset.id}"]`))if(o!==i)o.value=i.value;
+ try{localStorage.setItem("tp-hans",JSON.stringify(st))}catch(_){}
+ });
+window.addEventListener("hashchange",()=>{const w=location.hash==="#woche-2"?1:0;if(w!==week){week=w;render()}});
+render();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script></body></html>
